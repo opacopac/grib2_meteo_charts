@@ -1,8 +1,8 @@
-use crate::dwd::dwd_file_reader::dwd_icon_file::DwdIconFile;
+use crate::dwd::dwd_file_reader::dwd_icon_file_url_builder::DwdIconFileUrlBuilder;
+use crate::dwd::forecast_run::icon_forecast_parameter::IconForecastParameter;
 use crate::geo::grid::lat_lon_value_grid::LatLonValueGrid;
 use crate::grib2::common::grib2_error::Grib2Error;
 use crate::grib2::converter::file_to_grid_converter::FileToGridConverter;
-use crate::meteo_common::meteo_forecast_model::MeteoForecastModel;
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
 
@@ -11,10 +11,6 @@ pub struct DwdIconClctModReader;
 
 
 impl DwdIconClctModReader {
-    const DWD_ICON_D2_CLCT_MOD_FILE_PREFIX: &str = "/clct_mod/icon-d2_germany_regular-lat-lon_single-level_";
-    const DWD_ICON_EU_CLCT_MOD_FILE_PREFIX: &str = "/clct_mod/icon-eu_europe_regular-lat-lon_single-level_";
-    const DWD_ICON_D2_CLCT_MOD_FILE_SUFFIX: &str = "_2d_clct_mod.grib2.bz2";
-    const DWD_ICON_EU_CLCT_MOD_FILE_SUFFIX: &str = "_CLCT_MOD.grib2.bz2";
     const MISSING_VALUE: f32 = -1.0;
 
 
@@ -33,22 +29,7 @@ impl DwdIconClctModReader {
 
 
     pub fn get_file_url(fc_run: &MeteoForecastRun, fc_step: &MeteoForecastRunStep) -> String {
-        let (file_prefix, file_suffix) = Self::get_file_prefix_suffix(fc_run);
-        DwdIconFile::get_single_level_file_url(
-            file_prefix,
-            file_suffix,
-            fc_run,
-            fc_step,
-        )
-    }
-
-
-    fn get_file_prefix_suffix(fc_run: &MeteoForecastRun) -> (&str, &str) {
-        match fc_run.get_model() {
-            MeteoForecastModel::IconD2 => (Self::DWD_ICON_D2_CLCT_MOD_FILE_PREFIX, Self::DWD_ICON_D2_CLCT_MOD_FILE_SUFFIX),
-            MeteoForecastModel::IconEu => (Self::DWD_ICON_EU_CLCT_MOD_FILE_PREFIX, Self::DWD_ICON_EU_CLCT_MOD_FILE_SUFFIX),
-            _ => panic!("Unsupported model for CLCT MOD data: {}", fc_run.get_model()),
-        }
+        DwdIconFileUrlBuilder::build_single_level_file_url(fc_run, fc_step, &IconForecastParameter::ClctMod)
     }
 }
 
@@ -67,16 +48,16 @@ mod tests {
         // given
         let fc_run = MeteoForecastRun::new(
             MeteoForecastModel::IconD2,
-            NaiveDate::from_ymd_opt(2022, 06, 19).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
             "00".to_string(),
         );
-        let fc_step = MeteoForecastRunStep::new(0, "".to_string()); // TODO: get rid of this...
+        let fc_step = MeteoForecastRunStep::new(0, "".to_string());
 
         // when
         let result = DwdIconClctModReader::get_file_url(&fc_run, &fc_step);
 
         // then
-        let expected = "https://opendata.dwd.de/weather/nwp/icon-d2/grib/00/clct_mod/icon-d2_germany_regular-lat-lon_single-level_2022061900_000_2d_clct_mod.grib2.bz2";
+        let expected = "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/CLCT_MOD/r/2026-12-20T00%3A00/s/PT000H00M.grib2";
         assert_eq!(expected, result);
     }
 
@@ -86,16 +67,16 @@ mod tests {
         // given
         let fc_run = MeteoForecastRun::new(
             MeteoForecastModel::IconEu,
-            NaiveDate::from_ymd_opt(2025, 12, 01).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
             "06".to_string(),
         );
-        let fc_step = MeteoForecastRunStep::new(25, "".to_string()); // TODO: get rid of this...
+        let fc_step = MeteoForecastRunStep::new(25, "".to_string());
 
         // when
         let result = DwdIconClctModReader::get_file_url(&fc_run, &fc_step);
 
         // then
-        let expected = "https://opendata.dwd.de/weather/nwp/icon-eu/grib/06/clct_mod/icon-eu_europe_regular-lat-lon_single-level_2025120106_025_CLCT_MOD.grib2.bz2";
+        let expected = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CLCT_MOD/r/2026-12-20T06%3A00/s/PT025H00M.grib2";
         assert_eq!(expected, result);
     }
 }
