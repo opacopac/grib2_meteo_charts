@@ -15,3 +15,4 @@ pub mod dwd_icon_wind_10m_reader;
 pub mod dwd_icon_cloud_precip_reader;
 pub mod dwd_icon_weather_reader;
 pub mod dwd_icon_vertical_wind_reader;
+pub mod dwd_icon_file_url_builder;
