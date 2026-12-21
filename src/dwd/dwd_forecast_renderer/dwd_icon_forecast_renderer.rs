@@ -67,7 +67,7 @@ impl DwdIconForecastRenderer {
 
         if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::VerticalCloud.get_name()) || variable_filter.contains(&MeteoLayerType::VerticalWind.get_name()) {
             let vertical_levels = fc_run.get_model().get_vertical_level_range();
-            let hhl_grids = DwdIconHhlReader::read_hhl_grids(&fc_run, &vertical_levels)?;
+            let hhl_grids = DwdIconHhlReader::read_hhl_grids(&fc_run, &vertical_levels, &unstructured_grid)?;
 
             if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::VerticalCloud.get_name()) {
                 info!("rendering vertical cloud forecast...");

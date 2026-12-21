@@ -20,13 +20,14 @@ impl DwdIconTotPrecReader {
         fc_step: &MeteoForecastRunStep,
         unstructured_grid: &UnstructuredGrid,
     ) -> Result<LatLonValueGrid<f32>, Grib2Error> {
-        let file_url = &Self::get_file_url(fc_run, fc_step);
-        let grid = FileToGridConverter::read_rectangular_grid_from_file(
-            file_url,
+        let regular_grid = FileToGridConverter::read_unstructured_grid_from_file_and_transform(
+            &Self::get_file_url(fc_run, fc_step),
             Self::MISSING_VALUE,
+            Self::transform_values,
+            unstructured_grid,
         )?;
 
-        Ok(grid)
+        Ok(regular_grid)
     }
 
 
@@ -35,6 +36,11 @@ impl DwdIconTotPrecReader {
         fc_step: &MeteoForecastRunStep,
     ) -> String {
         DwdIconFileUrlBuilder::build_single_level_file_url(fc_run, fc_step, &IconForecastParameter::TotPrec)
+    }
+
+
+    fn transform_values(value: f32) -> f32 {
+        value
     }
 }
 
