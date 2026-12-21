@@ -9,8 +9,8 @@ impl Grib2ToGridConverter {
         lat_doc: &Grib2Document,
         lon_doc: &Grib2Document,
     ) -> Result<Vec<LatLon>, Grib2Error> {
-        let lat_values = lat_doc.calculate_data_points(255.0, |x| x)?;
-        let lon_values = lon_doc.calculate_data_points(255.0, |x| x)?;
+        let lat_values = lat_doc.unpack_data_points(255.0, |x| x)?;
+        let lon_values = lon_doc.unpack_data_points(255.0, |x| x)?;
 
         if lat_values.len() != lon_values.len() {
             return Err(Grib2Error::InvalidData(

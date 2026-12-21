@@ -20,7 +20,7 @@ impl RegularGridConverter {
         missing_value: T,
         transform_fn: fn(f32) -> T,
     ) -> Result<LatLonValueGrid<T>, Grib2Error> {
-        let values = doc.calculate_data_points(missing_value, transform_fn)?;
+        let values = doc.unpack_data_points(missing_value, transform_fn)?;
         let (dimensions, lat_lon_extent) = Self::get_dimensions_and_extent(doc)?;
         let grid = LatLonValueGrid::new(
             values,

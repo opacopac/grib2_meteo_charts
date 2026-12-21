@@ -6,6 +6,7 @@ use crate::grib2::section5::data_representation_template::DataRepresentationTemp
 use crate::grib2::section5::data_representation_template_5_0_reader::DataRepresentationTemplate5_0Reader;
 use crate::grib2::section5::section5::Section5;
 use byteorder::{BigEndian, ReadBytesExt};
+use crate::grib2::section5::data_representation_template_5_42_reader::DataRepresentationTemplate5_42Reader;
 
 pub struct Section5Reader;
 
@@ -36,6 +37,10 @@ impl Section5Reader {
             0 => {
                 let tpl = DataRepresentationTemplate5_0Reader::read(reader)?;
                 DataRepresentationTemplate::GridPointDataSimplePacking(tpl)
+            }
+            42 => {
+                let tpl = DataRepresentationTemplate5_42Reader::read(reader)?;
+                DataRepresentationTemplate::GridPointDataCcsdsCompression(tpl)
             }
             _ => {
                 let _ = ByteReader::read_n_bytes(reader, tpl_length as usize)?; // skip

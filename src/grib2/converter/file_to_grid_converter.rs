@@ -76,7 +76,7 @@ impl FileToGridConverter {
         unstructured_grid: &UnstructuredGrid,
     ) -> Result<LatLonValueGrid<T>, Grib2Error> {
         let doc = Self::read_single_doc_from_file_or_url(&file_url)?;
-        let unstructured_values = doc.calculate_data_points(missing_value, transform_fn)?;
+        let unstructured_values = doc.unpack_data_points(missing_value, transform_fn)?;
         let value_grid = UnstructuredValueGrid::new(unstructured_values, missing_value, unstructured_grid.clone());
         let regular_grid = value_grid.create_regular_grid();
 
@@ -102,7 +102,7 @@ impl FileToGridConverter {
         let regular_grids = filtered_docs
             .into_par_iter()
             .map(|doc| {
-                let unstructured_values = doc.calculate_data_points(missing_value, transform_fn)?;
+                let unstructured_values = doc.unpack_data_points(missing_value, transform_fn)?;
                 let value_grid = UnstructuredValueGrid::new(unstructured_values, missing_value, unstructured_grid.clone());
                 let regular_grid = value_grid.create_regular_grid();
 

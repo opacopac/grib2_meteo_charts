@@ -20,7 +20,7 @@ impl UnstructuredGridConverter {
         lat_lon_extent: LatLonExtent,
         max_coord_dist_deg: f32,
     ) -> Result<UnstructuredValueGrid<T>, Grib2Error> {
-        let unstructured_values = grib2_doc.calculate_data_points(missing_value, transform_fn)?;
+        let unstructured_values = grib2_doc.unpack_data_points(missing_value, transform_fn)?;
 
         if coordinates.len() != unstructured_values.len() {
             return Err(Grib2Error::InvalidData(
