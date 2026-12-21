@@ -65,10 +65,10 @@ impl DwdIconFileUrlBuilder {
             IconForecastParameter::T2m => "T_2M",
             IconForecastParameter::TotPrec => "TOT_PREC",
             IconForecastParameter::U => "U",
-            IconForecastParameter::U10m => "U10M",
+            IconForecastParameter::U10m => "U_10M",
             IconForecastParameter::V => "V",
-            IconForecastParameter::V10m => "V10M",
-            IconForecastParameter::Vmax10m => "VMAX10M",
+            IconForecastParameter::V10m => "V_10M",
+            IconForecastParameter::Vmax10m => "VMAX_10M",
             IconForecastParameter::Ww => "WW",
         }
     }

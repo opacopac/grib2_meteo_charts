@@ -10,7 +10,6 @@ pub mod dwd_icon_v_10m_reader;
 pub mod dwd_icon_vmax_10m_reader;
 pub mod dwd_icon_ww_reader;
 pub mod dwd_icon_t_2m_reader;
-pub mod dwd_icon_file;
 pub mod dwd_icon_wind_10m_reader;
 pub mod dwd_icon_cloud_precip_reader;
 pub mod dwd_icon_weather_reader;

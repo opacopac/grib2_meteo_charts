@@ -1,24 +1,20 @@
 use crate::dwd::common::dwd_error::DwdError;
-use crate::dwd::dwd_file_reader::dwd_icon_file::DwdIconFile;
+use crate::dwd::dwd_file_reader::dwd_icon_file_url_builder::DwdIconFileUrlBuilder;
+use crate::dwd::forecast_run::icon_forecast_parameter::IconForecastParameter;
 use crate::geo::grid::lat_lon_value_grid::LatLonValueGrid;
 use crate::grib2::converter::file_to_grid_converter::FileToGridConverter;
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
+use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
 use crate::physics::length::Length;
 use log::info;
 use rayon::iter::ParallelIterator;
 use rayon::prelude::IntoParallelIterator;
 use std::ops::RangeInclusive;
-use crate::meteo_common::meteo_forecast_model::MeteoForecastModel;
-
 
 pub struct DwdIconHhlReader;
 
 
 impl DwdIconHhlReader {
-    const DWD_ICON_D2_HHL_FILE_PREFIX: &str = "/hhl/icon-d2_germany_regular-lat-lon_time-invariant_";
-    const DWD_ICON_EU_HHL_FILE_PREFIX: &str = "/hhl/icon-eu_europe_regular-lat-lon_time-invariant_";
-    const DWD_ICON_D2_HHL_FILE_SUFFIX: &str = "_hhl.grib2.bz2";
-    const DWD_ICON_EU_HHL_FILE_SUFFIX: &str = "_HHL.grib2.bz2";
     const MISSING_VALUE: u8 = 0;
 
 
@@ -46,24 +42,9 @@ impl DwdIconHhlReader {
     }
 
 
-    fn get_file_url(forecast_run: &MeteoForecastRun, level: usize) -> String {
-        let (file_prefix, file_suffix) = Self::get_file_prefix_suffix(forecast_run);
-
-        DwdIconFile::get_multi_level_time_invariant_file_url(
-            file_prefix,
-            file_suffix,
-            level,
-            forecast_run,
-        )
-    }
-
-
-    fn get_file_prefix_suffix(fc_run: &MeteoForecastRun) -> (&str, &str) {
-        match fc_run.get_model() {
-            MeteoForecastModel::IconD2 => (Self::DWD_ICON_D2_HHL_FILE_PREFIX, Self::DWD_ICON_D2_HHL_FILE_SUFFIX),
-            MeteoForecastModel::IconEu => (Self::DWD_ICON_EU_HHL_FILE_PREFIX, Self::DWD_ICON_EU_HHL_FILE_SUFFIX),
-            _ => panic!("Unsupported model for HHL data: {}", fc_run.get_model()),
-        }
+    fn get_file_url(fc_run: &MeteoForecastRun, level: usize) -> String {
+        let fc_step = MeteoForecastRunStep::new(0, "".to_string());
+        DwdIconFileUrlBuilder::build_multi_level_file_url(fc_run, &fc_step, &IconForecastParameter::Hhl, level)
     }
 }
 
@@ -81,7 +62,7 @@ mod tests {
         // given
         let fc_run = MeteoForecastRun::new(
             MeteoForecastModel::IconD2,
-            NaiveDate::from_ymd_opt(2022, 12, 22).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 12, 21).unwrap(),
             "00".to_string(),
         );
 
@@ -89,7 +70,7 @@ mod tests {
         let result = DwdIconHhlReader::get_file_url(&fc_run, 10);
 
         // then
-        let expected = "https://opendata.dwd.de/weather/nwp/icon-d2/grib/00/hhl/icon-d2_germany_regular-lat-lon_time-invariant_2022122200_000_10_hhl.grib2.bz2";
+        let expected = "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/HHL/lvt1/150/lv1/10/r/2026-12-21T00%3A00/s/PT000H00M.grib2";
         assert_eq!(expected, result);
     }
 
@@ -99,7 +80,7 @@ mod tests {
         // given
         let fc_run = MeteoForecastRun::new(
             MeteoForecastModel::IconEu,
-            NaiveDate::from_ymd_opt(2025, 12, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 12, 21).unwrap(),
             "06".to_string(),
         );
 
@@ -107,7 +88,7 @@ mod tests {
         let result = DwdIconHhlReader::get_file_url(&fc_run, 9);
 
         // then
-        let expected = "https://opendata.dwd.de/weather/nwp/icon-eu/grib/06/hhl/icon-eu_europe_regular-lat-lon_time-invariant_2025120106_9_HHL.grib2.bz2";
+        let expected = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/HHL/lvt1/150/lv1/9/r/2026-12-21T06%3A00/s/PT000H00M.grib2";
         assert_eq!(expected, result);
     }
 }
