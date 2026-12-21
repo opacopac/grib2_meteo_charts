@@ -10,9 +10,9 @@ use meteo_grib2_renderer::netcdf::document::netcdf_document_reader::NetCdfDocume
 
 pub const TEMP_TEST_FILE: &str = "./tests/resources/icon-d2_germany_regular-lat-lon_single-level_2023080600_000_2d_t_2m.grib2";
 pub const TEMP_TEST_FILE2: &str = "./tests/resources/icon-d2_t2m_PT000H00M.grib2";
-pub const NETCDF_FILE: &str = "./tests/resources/icon_grid_0047_R19B07_L.nc";
-pub const OUTPUT_IMAGE_FILE: &str = "./tests/resources/icon-d2-t_2m-meteo_chart.png";
-pub const OUTPUT_IMAGE_FILE2: &str = "./tests/resources/icon-d2-t_2m-meteo_chart2.png";
+pub const NETCDF_FILE: &str = "./resources/icon_grid_0047_R19B07_L.nc";
+pub const OUTPUT_IMAGE_FILE: &str = "./icon-d2-t_2m-meteo_chart.png";
+pub const OUTPUT_IMAGE_FILE2: &str = "./icon-d2-t_2m-meteo_chart2.png";
 
 
 #[test]

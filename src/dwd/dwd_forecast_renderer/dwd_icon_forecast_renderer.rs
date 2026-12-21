@@ -1,3 +1,4 @@
+use crate::dwd::common::dwd_error::DwdError;
 use crate::dwd::dwd_file_reader::dwd_icon_clc_reader::DwdIconClcReader;
 use crate::dwd::dwd_file_reader::dwd_icon_cloud_precip_reader::DwdIconCloudPrecipReader;
 use crate::dwd::dwd_file_reader::dwd_icon_hhl_reader::DwdIconHhlReader;
@@ -9,6 +10,7 @@ use crate::dwd::dwd_file_reader::dwd_icon_wind_10m_reader::DwdIconWind10mReader;
 use crate::dwd::dwd_forecast_renderer::dwd_icon_forecast_run_finder::DwdIconForecastRunFinder;
 use crate::dwd::dwd_forecast_renderer::forecast_renderer_error::ForecastRendererError;
 use crate::dwd::dwd_grid::icon_d2_grid::IconD2Grid;
+use crate::dwd::dwd_grid::icon_eu_grid::IconEuGrid;
 use crate::geo::grid::lat_lon_value_grid::LatLonValueGrid;
 use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 use crate::meteo_chart::forecast_renderer::cloud_precip_forecast_renderer::CloudPrecipForecastRenderer;
@@ -44,7 +46,11 @@ impl DwdIconForecastRenderer {
         info!("latest run found: {:?}", &fc_run);
 
         info!("reading unstructured grid from netcdf file...");
-        let unstructured_grid = IconD2Grid::read_grid_from_netcdf_file()?;
+        let unstructured_grid = match &fc_model {
+            MeteoForecastModel::IconD2 => IconD2Grid::read_grid_from_netcdf_file()?,
+            MeteoForecastModel::IconEu => IconEuGrid::read_grid_from_netcdf_file()?,
+            _ => return Err(DwdError::InvalidData(format!("Invalid forecast model: {fc_model}")).into()),
+        };
         info!("finished reading unstructured grid from netcdf file");
 
         if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::CloudPrecip.get_name()) {
