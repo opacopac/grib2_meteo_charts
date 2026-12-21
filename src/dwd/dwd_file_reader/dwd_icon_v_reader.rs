@@ -10,6 +10,7 @@ use log::info;
 use rayon::iter::ParallelIterator;
 use rayon::prelude::IntoParallelIterator;
 use std::ops::RangeInclusive;
+use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 
 pub struct DwdIconVReader;
 
@@ -22,6 +23,7 @@ impl DwdIconVReader {
         fc_run: &MeteoForecastRun,
         fc_step: &MeteoForecastRunStep,
         vertical_level_range: &RangeInclusive<u8>,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<Vec<LatLonValueGrid<u8>>, Grib2Error> {
         let transform_fn = |x: f32| (Speed::from_mps_to_knots(x) + 128.0).round().min(254.0).max(0.0) as u8;
 

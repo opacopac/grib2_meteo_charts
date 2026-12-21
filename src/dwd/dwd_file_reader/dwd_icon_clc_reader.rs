@@ -9,6 +9,7 @@ use log::info;
 use rayon::iter::ParallelIterator;
 use rayon::prelude::IntoParallelIterator;
 use std::ops::RangeInclusive;
+use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 
 pub struct DwdIconClcReader;
 
@@ -21,6 +22,7 @@ impl DwdIconClcReader {
         fc_run: &MeteoForecastRun,
         fc_step: &MeteoForecastRunStep,
         vertical_level_range: &RangeInclusive<u8>,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<Vec<LatLonValueGrid<u8>>, Grib2Error> {
         let transform_fn = |x| x as u8;
 
@@ -52,6 +54,10 @@ impl DwdIconClcReader {
         level: usize,
     ) -> String {
         DwdIconFileUrlBuilder::build_multi_level_file_url(fc_run, fc_step, &IconForecastParameter::Clc, level)
+    }
+
+    fn transform_values(value: f32) -> u8 {
+        value as u8
     }
 }
 

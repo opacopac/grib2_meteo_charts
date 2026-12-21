@@ -8,7 +8,9 @@ use crate::dwd::dwd_file_reader::dwd_icon_weather_reader::DwdIconWeatherReader;
 use crate::dwd::dwd_file_reader::dwd_icon_wind_10m_reader::DwdIconWind10mReader;
 use crate::dwd::dwd_forecast_renderer::dwd_icon_forecast_run_finder::DwdIconForecastRunFinder;
 use crate::dwd::dwd_forecast_renderer::forecast_renderer_error::ForecastRendererError;
+use crate::dwd::dwd_grid::icon_d2_grid::IconD2Grid;
 use crate::geo::grid::lat_lon_value_grid::LatLonValueGrid;
+use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 use crate::meteo_chart::forecast_renderer::cloud_precip_forecast_renderer::CloudPrecipForecastRenderer;
 use crate::meteo_chart::forecast_renderer::temp_2m_forecast_renderer::Temp2mForecastRenderer;
 use crate::meteo_chart::forecast_renderer::vertical_clouds_forecast_renderer::VerticalCloudsForecastRenderer;
@@ -23,8 +25,10 @@ use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
 use log::info;
 use std::ops::RangeInclusive;
 
-
 pub struct DwdIconForecastRenderer;
+
+
+pub const NETCDF_FILE: &str = "./tests/resources/icon_grid_0047_R19B07_L.nc";
 
 
 impl DwdIconForecastRenderer {
@@ -39,21 +43,25 @@ impl DwdIconForecastRenderer {
         let fc_run = DwdIconForecastRunFinder::find_latest_forecast_run(fc_model)?;
         info!("latest run found: {:?}", &fc_run);
 
+        info!("reading unstructured grid from netcdf file...");
+        let unstructured_grid = IconD2Grid::read_grid_from_netcdf_file()?;
+        info!("finished reading unstructured grid from netcdf file");
+
         if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::CloudPrecip.get_name()) {
             info!("rendering cloud & precipitation forecast...");
-            Self::render_cloud_precip_forecast(step_filter, &fc_run)?;
+            Self::render_cloud_precip_forecast(step_filter, &fc_run, &unstructured_grid)?;
             info!("finished rendering cloud & precipitation forecast");
         }
 
         if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::Wind10m.get_name()) {
             info!("rendering wind 10m forecast...");
-            Self::render_wind10m_forecast(step_filter, &fc_run)?;
+            Self::render_wind10m_forecast(step_filter, &fc_run, &unstructured_grid)?;
             info!("finished rendering wind 10m forecast");
         }
 
         if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::Temp2m.get_name()) {
             info!("rendering temperature 2m forecast...");
-            Self::render_temp2m_forecast(step_filter, &fc_run)?;
+            Self::render_temp2m_forecast(step_filter, &fc_run, &unstructured_grid)?;
             info!("finished rendering temperature 2m forecast");
         }
 
@@ -63,14 +71,14 @@ impl DwdIconForecastRenderer {
 
             if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::VerticalCloud.get_name()) {
                 info!("rendering vertical cloud forecast...");
-                Self::render_vertical_clouds_forecast(step_filter, &vertical_levels, &hhl_grids, &fc_run)?;
+                Self::render_vertical_clouds_forecast(step_filter, &fc_run, &vertical_levels, &hhl_grids, &unstructured_grid)?;
                 info!("finished rendering vertical cloud forecast");
             }
 
             if variable_filter.is_empty() || variable_filter.contains(&MeteoLayerType::VerticalWind.get_name()) {
                 info!("rendering vertical wind forecast...");
-                Self::render_vertical_wind_forecast(step_filter, &vertical_levels, &hhl_grids, &fc_run)?;
-                info!("finished rendering vertical cloud forecast");
+                Self::render_vertical_wind_forecast(step_filter, &fc_run, &vertical_levels, &hhl_grids, &unstructured_grid)?;
+                info!("finished rendering vertical wind forecast");
             }
         }
 
@@ -81,6 +89,7 @@ impl DwdIconForecastRenderer {
     fn render_cloud_precip_forecast(
         step_filter: &[usize],
         fc_run: &MeteoForecastRun,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<(), ForecastRendererError> {
         let clct_steps = fc_run.get_model().get_forecast_steps()?;
         let tot_precip_steps = fc_run.get_model().get_forecast_diff_steps()?;
@@ -90,8 +99,9 @@ impl DwdIconForecastRenderer {
                 fc_step,
                 &clct_steps,
                 &tot_precip_steps,
+                unstructured_grid,
             )?;
-            let weather_layer = DwdIconWeatherReader::read_layer(fc_run, fc_step)?;
+            let weather_layer = DwdIconWeatherReader::read_layer(fc_run, fc_step, &unstructured_grid)?;
 
             Ok((cloud_precip_layer, weather_layer))
         };
@@ -105,10 +115,11 @@ impl DwdIconForecastRenderer {
     fn render_wind10m_forecast(
         step_filter: &[usize],
         fc_run: &MeteoForecastRun,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<(), ForecastRendererError> {
         let fc_steps = fc_run.get_model().get_forecast_steps()?;
         let read_fn = |fc_step: &MeteoForecastRunStep| {
-            DwdIconWind10mReader::read_layer(fc_run, fc_step)
+            DwdIconWind10mReader::read_layer(fc_run, fc_step, &unstructured_grid)
         };
 
         Wind10mForecastRenderer::render(&fc_run, &fc_steps, &step_filter, read_fn)?;
@@ -120,10 +131,11 @@ impl DwdIconForecastRenderer {
     fn render_temp2m_forecast(
         step_filter: &[usize],
         fc_run: &MeteoForecastRun,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<(), ForecastRendererError> {
         let fc_steps = fc_run.get_model().get_forecast_steps()?;
         let read_fn = |fc_step: &MeteoForecastRunStep| {
-            DwdIconT2mReader::read_layer(fc_run, fc_step)
+            DwdIconT2mReader::read_layer(fc_run, fc_step, unstructured_grid)
         };
 
         Temp2mForecastRenderer::render(&fc_run, &fc_steps, &step_filter, read_fn)?;
@@ -134,13 +146,14 @@ impl DwdIconForecastRenderer {
 
     fn render_vertical_clouds_forecast(
         step_filter: &[usize],
+        fc_run: &MeteoForecastRun,
         vertical_levels: &RangeInclusive<u8>,
         hhl_grids: &Vec<LatLonValueGrid<u8>>,
-        fc_run: &MeteoForecastRun,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<(), ForecastRendererError> {
         let fc_steps = fc_run.get_model().get_forecast_steps()?;
         let read_fn = |fc_step: &MeteoForecastRunStep| {
-            let clc_grids = DwdIconClcReader::read_clc_grids(fc_run, fc_step, vertical_levels)?;
+            let clc_grids = DwdIconClcReader::read_clc_grids(fc_run, fc_step, vertical_levels, unstructured_grid)?;
             let layer = MeteoVerticalCloudLayer::new(hhl_grids.clone(), clc_grids);
 
             Ok(layer)
@@ -159,14 +172,15 @@ impl DwdIconForecastRenderer {
 
     fn render_vertical_wind_forecast(
         step_filter: &[usize],
+        fc_run: &MeteoForecastRun,
         vertical_levels: &RangeInclusive<u8>,
         hhl_grids: &Vec<LatLonValueGrid<u8>>,
-        fc_run: &MeteoForecastRun,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<(), ForecastRendererError> {
         let fc_steps = fc_run.get_model().get_forecast_steps()?;
         let read_fn = |u_step: &MeteoForecastRunStep| {
-            let u_grids = DwdIconUReader::read_u_grids(fc_run, u_step, vertical_levels)?;
-            let v_grids = DwdIconVReader::read_v_grids(fc_run, u_step, vertical_levels)?;
+            let u_grids = DwdIconUReader::read_u_grids(fc_run, u_step, vertical_levels, unstructured_grid)?;
+            let v_grids = DwdIconVReader::read_v_grids(fc_run, u_step, vertical_levels, unstructured_grid)?;
             let layer = MeteoVerticalWindLayer::new(hhl_grids.clone(), u_grids, v_grids);
 
             Ok(layer)

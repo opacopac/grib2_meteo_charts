@@ -1,5 +1,6 @@
 use crate::dwd::dwd_file_reader::dwd_icon_file_url_builder::DwdIconFileUrlBuilder;
 use crate::dwd::forecast_run::icon_forecast_parameter::IconForecastParameter;
+use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 use crate::grib2::common::grib2_error::Grib2Error;
 use crate::grib2::converter::file_to_grid_converter::FileToGridConverter;
 use crate::meteo_chart::meteo_layer::meteo_temp_2m_layer::MeteoTemp2mLayer;
@@ -17,13 +18,15 @@ impl DwdIconT2mReader {
     pub fn read_layer(
         fc_run: &MeteoForecastRun,
         fc_step: &MeteoForecastRunStep,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<MeteoTemp2mLayer, Grib2Error> {
-        let file_url = &Self::get_file_url(fc_run, fc_step);
-        let grid = FileToGridConverter::read_rectangular_grid_from_file(
-            file_url,
+        let regular_grid = FileToGridConverter::read_unstructured_grid_from_file_and_transform(
+            &Self::get_file_url(fc_run, fc_step),
             Self::MISSING_VALUE,
+            Self::transform_values,
+            unstructured_grid,
         )?;
-        let layer = MeteoTemp2mLayer::new(grid);
+        let layer = MeteoTemp2mLayer::new(regular_grid);
 
         Ok(layer)
     }
@@ -34,6 +37,11 @@ impl DwdIconT2mReader {
         fc_step: &MeteoForecastRunStep,
     ) -> String {
         DwdIconFileUrlBuilder::build_single_level_file_url(fc_run, fc_step, &IconForecastParameter::T2m)
+    }
+
+
+    fn transform_values(value: f32) -> f32 {
+        value
     }
 }
 

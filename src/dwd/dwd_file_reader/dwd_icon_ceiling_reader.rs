@@ -1,6 +1,7 @@
 use crate::dwd::dwd_file_reader::dwd_icon_file_url_builder::DwdIconFileUrlBuilder;
 use crate::dwd::forecast_run::icon_forecast_parameter::IconForecastParameter;
 use crate::geo::grid::lat_lon_value_grid::LatLonValueGrid;
+use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 use crate::grib2::common::grib2_error::Grib2Error;
 use crate::grib2::converter::file_to_grid_converter::FileToGridConverter;
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
@@ -10,26 +11,33 @@ use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
 pub struct DwdIconCeilingReader;
 
 
-const MISSING_VALUE: f32 = -1.0;
-
-
 impl DwdIconCeilingReader {
-    pub fn read_grid_from_file(
+    const MISSING_VALUE: f32 = -1.0;
+
+
+    pub fn read_grid(
         fc_run: &MeteoForecastRun,
         fc_step: &MeteoForecastRunStep,
+        unstructured_grid: &UnstructuredGrid,
     ) -> Result<LatLonValueGrid<f32>, Grib2Error> {
-        let file_url = &Self::get_file_url(fc_run, fc_step);
-        let grid = FileToGridConverter::read_rectangular_grid_from_file(
-            file_url,
-            MISSING_VALUE,
+        let regular_grid = FileToGridConverter::read_unstructured_grid_from_file_and_transform(
+            &Self::get_file_url(fc_run, fc_step),
+            Self::MISSING_VALUE,
+            Self::transform_values,
+            unstructured_grid,
         )?;
 
-        Ok(grid)
+        Ok(regular_grid)
     }
 
 
     pub fn get_file_url(fc_run: &MeteoForecastRun, fc_step: &MeteoForecastRunStep) -> String {
         DwdIconFileUrlBuilder::build_single_level_file_url(fc_run, fc_step, &IconForecastParameter::Ceiling)
+    }
+
+    
+    fn transform_values(value: f32) -> f32 {
+        value
     }
 }
 
