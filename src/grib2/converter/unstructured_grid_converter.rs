@@ -1,18 +1,18 @@
 use crate::geo::common::lat_lon::LatLon;
 use crate::geo::common::lat_lon_extent::LatLonExtent;
-use crate::grib2::common::grib2_error::Grib2Error;
-use crate::grib2::document::grib2_document::Grib2Document;
 use crate::geo::grid::grid_value_type::GridValueType;
 use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 use crate::geo::grid::unstructured_value_grid::UnstructuredValueGrid;
-
+use crate::grib2::common::grib2_error::Grib2Error;
+use crate::grib2::document::grib2_data_unpacker::Grib2DataUnpacker;
+use crate::grib2::document::grib2_document::Grib2Document;
 
 pub struct UnstructuredGridConverter;
 
 
 impl UnstructuredGridConverter {
     pub fn create<T: GridValueType>(
-        grib2_doc: &Grib2Document,
+        doc: &Grib2Document,
         transform_fn: fn(f32) -> T,
         missing_value: T,
         coordinates: Vec<LatLon>,
@@ -20,7 +20,7 @@ impl UnstructuredGridConverter {
         lat_lon_extent: LatLonExtent,
         max_coord_dist_deg: f32,
     ) -> Result<UnstructuredValueGrid<T>, Grib2Error> {
-        let unstructured_values = grib2_doc.unpack_data_points(missing_value, transform_fn)?;
+        let unstructured_values = Grib2DataUnpacker::unpack_data_points(&doc, missing_value, transform_fn)?;
 
         if coordinates.len() != unstructured_values.len() {
             return Err(Grib2Error::InvalidData(

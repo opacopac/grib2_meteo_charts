@@ -27,23 +27,13 @@ impl Grib2DataUnpacker {
         let bitmap = &doc.section6.bitmap;
         let is_not_masked = |i: u32| bitmap.is_empty() || (bitmap[(i / 8) as usize] & (0b10000000 >> (i % 8)) > 0);
 
-        let (ref_value, c1, c2, raw_values) = match &doc.section5.data_representation_template {
+        let values: Vec<f32> = match &doc.section5.data_representation_template {
             DataRepresentationTemplate::GridPointDataSimplePacking(tpl) => {
-                (
-                    tpl.reference_value,
-                    2f32.powi(tpl.binary_scale_factor_e as i32),
-                    10f32.powi(tpl.decimal_scale_factor_d as i32),
-                    Self::unpack_simple(tpl, raw_data_bytes)?
-                )
+                Self::unpack_simple(tpl, raw_data_bytes)?
             }
             DataRepresentationTemplate::GridPointDataCcsdsCompression(tpl) => {
                 let num_encoded = (0..number_of_datapoints).filter(|&i| is_not_masked(i)).count();
-                (
-                    tpl.reference_value,
-                    2f32.powi(tpl.binary_scale_factor_e as i32),
-                    10f32.powi(tpl.decimal_scale_factor_d as i32),
-                    Self::unpack_ccsds(tpl, raw_data_bytes, num_encoded)?
-                )
+                Self::unpack_ccsds(tpl, raw_data_bytes, num_encoded)?
             }
             _ => return Err(Grib2Error::InvalidData("invalid data representation template".to_string()))
         };
@@ -53,9 +43,8 @@ impl Grib2DataUnpacker {
 
         for i in 0..number_of_datapoints {
             if is_not_masked(i) {
-                let raw_value = *raw_values.get(j)
-                    .ok_or_else(|| Grib2Error::InvalidData("not enough data values".to_string()))? as f32;
-                let data_value = (ref_value + raw_value * c1) / c2;
+                let data_value = *values.get(j)
+                    .ok_or_else(|| Grib2Error::InvalidData("not enough data values".to_string()))?;
                 data_points.push(transform_fn(data_value));
                 j += 1;
             } else {
@@ -70,19 +59,22 @@ impl Grib2DataUnpacker {
     fn unpack_simple(
         tpl: &DataRepresentationTemplate5_0,
         raw_data_bytes: &[u8],
-    ) -> Result<Vec<u32>, Grib2Error> {
+    ) -> Result<Vec<f32>, Grib2Error> {
         if tpl.number_of_bits == 0 || tpl.number_of_bits % 8 != 0 || tpl.number_of_bits > 32 {
             return Err(Grib2Error::InvalidData(
                 format!("unsupported number of bits for simple packing: {}", tpl.number_of_bits)
             ));
         }
 
-        let raw_values = raw_data_bytes
+        let c1 = 2f32.powi(tpl.binary_scale_factor_e as i32);
+        let c2 = 10f32.powi(tpl.decimal_scale_factor_d as i32);
+        let values = raw_data_bytes
             .chunks_exact((tpl.number_of_bits / 8) as usize)
             .map(|chunk| chunk.iter().fold(0u32, |acc, &b| (acc << 8) | b as u32))
+            .map(|raw| Self::scale_value(raw, tpl.reference_value, c1, c2))
             .collect();
 
-        Ok(raw_values)
+        Ok(values)
     }
 
 
@@ -90,7 +82,7 @@ impl Grib2DataUnpacker {
         tpl: &DataRepresentationTemplate5_42,
         raw_data_bytes: &[u8],
         num_encoded: usize,
-    ) -> Result<Vec<u32>, Grib2Error> {
+    ) -> Result<Vec<f32>, Grib2Error> {
         let flags = flags_from_grib2_ccsds_flags(tpl.ccsds_compression_mask);
         let params = AecParams::new(
             tpl.number_of_bits,
@@ -111,7 +103,9 @@ impl Grib2DataUnpacker {
         }
 
         let msb = flags.contains(AecFlags::MSB);
-        let raw_values = decoded
+        let c1 = 2f32.powi(tpl.binary_scale_factor_e as i32);
+        let c2 = 10f32.powi(tpl.decimal_scale_factor_d as i32);
+        let values = decoded
             .chunks_exact(bytes_per_sample)
             .take(num_encoded)
             .map(|chunk| {
@@ -121,8 +115,39 @@ impl Grib2DataUnpacker {
                     chunk.iter().rev().fold(0u32, |acc, &b| (acc << 8) | b as u32)
                 }
             })
+            .map(|raw| Self::scale_value(raw, tpl.reference_value, c1, c2))
             .collect();
 
-        Ok(raw_values)
+        Ok(values)
+    }
+
+
+    fn scale_value(raw_value: u32, reference_value: f32, c1: f32, c2: f32) -> f32 {
+        (reference_value + raw_value as f32 * c1) / c2
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use assert_approx_eq::assert_approx_eq;
+
+    use crate::grib2::document::grib2_data_unpacker::Grib2DataUnpacker;
+    use crate::grib2::section5::data_representation_template_5_0::DataRepresentationTemplate5_0;
+    use crate::grib2::section5::original_field_type::OriginalFieldType;
+
+    #[test]
+    fn it_unpacks_simple_packing() {
+        let tpl = DataRepresentationTemplate5_0::new(0.0, -15, 0, 16, OriginalFieldType::FloatingPoint);
+        let bytes = [0x00, 0x00, 0x40, 0x00, 0x80, 0x00, 0xFF, 0xFF];
+
+        let result = Grib2DataUnpacker::unpack_simple(&tpl, &bytes).unwrap();
+
+        assert_eq!(4, result.len());
+        assert_approx_eq!(0.0, result[0], 0.0001);
+        assert_approx_eq!(0.5, result[1], 0.0001);
+        assert_approx_eq!(1.0, result[2], 0.0001);
+        assert_approx_eq!(1.99997, result[3], 0.0001);
+    }
+}
+
