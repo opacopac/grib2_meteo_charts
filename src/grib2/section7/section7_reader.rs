@@ -12,7 +12,7 @@ impl Section7Reader {
     pub fn read(reader: &mut impl Read) -> Result<Section7, Grib2Error> {
         let length = reader.read_u32::<BigEndian>()?;
         let section_number = reader.read_u8()?;
-        let num_data_bytes = ((length - 5) / 2) as usize; // TODO: dependent on bits in sect 5
+        let num_data_bytes = (length - 5) as usize;
         let data_bytes = Section7Reader::read_data_bytes(reader, num_data_bytes)?;
         let section7 = Section7::new(
             length,
@@ -24,10 +24,10 @@ impl Section7Reader {
     }
 
 
-    fn read_data_bytes(reader: &mut impl Read, num_data_bytes: usize) -> Result<Vec<u16>, Grib2Error> {
-        let mut buf: Vec<u16> = vec![0; num_data_bytes];
+    fn read_data_bytes(reader: &mut impl Read, num_data_bytes: usize) ->     Result<Vec<u8>, Grib2Error> {
+            let mut buf: Vec<u8> = vec![0; num_data_bytes];
 
-        reader.read_u16_into::<BigEndian>(&mut buf)?;
+            reader.read_exact(&mut buf)?;
 
         return Ok(buf);
     }
