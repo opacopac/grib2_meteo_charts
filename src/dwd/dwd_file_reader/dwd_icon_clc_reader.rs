@@ -1,6 +1,7 @@
 use crate::dwd::dwd_file_reader::dwd_icon_file_url_builder::DwdIconFileUrlBuilder;
 use crate::dwd::forecast_run::icon_forecast_parameter::IconForecastParameter;
 use crate::geo::grid::lat_lon_value_grid::LatLonValueGrid;
+use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 use crate::grib2::common::grib2_error::Grib2Error;
 use crate::grib2::converter::file_to_grid_converter::FileToGridConverter;
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
@@ -9,7 +10,6 @@ use log::info;
 use rayon::iter::ParallelIterator;
 use rayon::prelude::IntoParallelIterator;
 use std::ops::RangeInclusive;
-use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 
 pub struct DwdIconClcReader;
 
@@ -24,22 +24,20 @@ impl DwdIconClcReader {
         vertical_level_range: &RangeInclusive<u8>,
         unstructured_grid: &UnstructuredGrid,
     ) -> Result<Vec<LatLonValueGrid<u8>>, Grib2Error> {
-        let transform_fn = |x| x as u8;
-
         info!("reading clc grids for {fc_run}...");
 
         let clc_grids = vertical_level_range.clone()
             .into_par_iter()
             .map(|level| {
                 info!("reading clc layers for step {fc_step}, level {level}");
-                let url = Self::get_file_url(fc_run, fc_step, level as usize);
-                let grid = FileToGridConverter::read_rectangular_grid_from_file_and_transform(
-                    &url,
+                let regular_grid = FileToGridConverter::read_unstructured_grid_from_file_and_transform(
+                    &Self::get_file_url(fc_run, fc_step, level as usize),
                     Self::MISSING_VALUE,
-                    transform_fn,
+                    Self::transform_values,
+                    unstructured_grid,
                 )?;
 
-                Ok(grid)
+                Ok(regular_grid)
             }).collect();
 
         info!("reading clc grids for {fc_run} done");

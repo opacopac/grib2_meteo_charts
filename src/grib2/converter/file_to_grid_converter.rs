@@ -3,7 +3,6 @@ use crate::geo::grid::lat_lon_value_grid::LatLonValueGrid;
 use crate::geo::grid::unstructured_grid::UnstructuredGrid;
 use crate::geo::grid::unstructured_value_grid::UnstructuredValueGrid;
 use crate::grib2::common::grib2_error::Grib2Error;
-use crate::grib2::converter::regular_grid_converter::RegularGridConverter;
 use crate::grib2::document::grib2_data_unpacker::Grib2DataUnpacker;
 use crate::grib2::document::grib2_document::Grib2Document;
 use crate::grib2::document::grib2_document_reader::Grib2DocumentReader;
@@ -43,29 +42,6 @@ impl FileToGridConverter {
 
             Grib2DocumentReader::read_multi_doc_from_stream(&mut reader)
         }
-    }
-
-
-    pub fn read_rectangular_grid_from_file(
-        file_url: &str,
-        missing_value: f32,
-    ) -> Result<LatLonValueGrid<f32>, Grib2Error> {
-        let doc = Self::read_single_doc_from_file_or_url(&file_url)?;
-        let grid = RegularGridConverter::create(&doc, missing_value)?;
-
-        Ok(grid)
-    }
-
-
-    pub fn read_rectangular_grid_from_file_and_transform<T: GridValueType>(
-        file_url: &str,
-        missing_value: T,
-        transform_fn: fn(f32) -> T,
-    ) -> Result<LatLonValueGrid<T>, Grib2Error> {
-        let doc = Self::read_single_doc_from_file_or_url(&file_url)?;
-        let grid = RegularGridConverter::create_and_transform(&doc, missing_value, transform_fn)?;
-
-        Ok(grid)
     }
 
 
