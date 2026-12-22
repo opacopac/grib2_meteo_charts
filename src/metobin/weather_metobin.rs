@@ -4,7 +4,7 @@ use crate::meteo_common::meteo_forecast_renderer_helper::MeteoForecastFileHelper
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::metobin::meteobin_type::MeteobinType;
 use crate::physics::length::Length;
-use log::info;
+use log::debug;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 
@@ -28,7 +28,7 @@ impl WeatherMeteoBin {
             MeteobinType::Weather.get_output_file()
         );
 
-        info!("writing weather meteobin file {}", &filename);
+        debug!("writing weather meteobin file {}", &filename);
 
         let mut file = BufWriter::new(File::create(&filename).expect("Unable to create weather meteobin file"));
         let _ = file.write_all(&bin_data);

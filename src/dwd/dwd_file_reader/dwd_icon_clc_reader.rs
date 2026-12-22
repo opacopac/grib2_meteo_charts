@@ -6,7 +6,7 @@ use crate::grib2::common::grib2_error::Grib2Error;
 use crate::grib2::converter::file_to_grid_converter::FileToGridConverter;
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
-use log::info;
+use log::{debug, info};
 use rayon::iter::ParallelIterator;
 use rayon::prelude::IntoParallelIterator;
 use std::ops::RangeInclusive;
@@ -29,7 +29,7 @@ impl DwdIconClcReader {
         let clc_grids = vertical_level_range.clone()
             .into_par_iter()
             .map(|level| {
-                info!("reading clc layers for step {fc_step}, level {level}");
+                debug!("reading clc layers for step {fc_step}, level {level}");
                 let regular_grid = FileToGridConverter::read_unstructured_grid_from_file_and_transform(
                     &Self::get_file_url(fc_run, fc_step, level as usize),
                     Self::MISSING_VALUE,

@@ -2,7 +2,7 @@ use crate::meteo_chart::meteo_layer::meteo_cloud_precip_layer::MeteoCloudPrecipL
 use crate::meteo_common::meteo_forecast_renderer_helper::MeteoForecastFileHelper;
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::metobin::meteobin_type::MeteobinType;
-use log::info;
+use log::debug;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 
@@ -26,7 +26,7 @@ impl PrecipMeteoBin {
             MeteobinType::Precip.get_output_file()
         );
 
-        info!("writing precip meteobin file {}", &filename);
+        debug!("writing precip meteobin file {}", &filename);
 
         let mut file = BufWriter::new(File::create(&filename).expect("Unable to create precip meteobin file"));
         let _ = file.write_all(&bin_data);

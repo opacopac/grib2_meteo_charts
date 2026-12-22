@@ -3,7 +3,7 @@ use crate::meteo_common::meteo_forecast_renderer_helper::MeteoForecastFileHelper
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::metobin::meteobin_error::MeteoBinError;
 use crate::metobin::meteobin_type::MeteobinType;
-use log::info;
+use log::debug;
 use std::fs;
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -29,7 +29,7 @@ impl VerticalWindMeteobin {
             MeteobinType::VerticalWind.get_output_file()
         );
 
-        info!("writing vertical wind meteobin file {}", &filename);
+        debug!("writing vertical wind meteobin file {}", &filename);
 
         fs::create_dir_all(&path)?;
         let mut file = BufWriter::new(File::create(&filename)

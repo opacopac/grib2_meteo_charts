@@ -3,7 +3,7 @@ use crate::meteo_common::meteo_forecast_renderer_helper::MeteoForecastFileHelper
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::metobin::meteobin_type::MeteobinType;
 use crate::physics::temperature::Temperature;
-use log::info;
+use log::debug;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 
@@ -26,7 +26,7 @@ impl TempMeteoBin {
             MeteobinType::Temp2m.get_output_file()
         );
 
-        info!("writing temp meteobin file {}", &filename);
+        debug!("writing temp meteobin file {}", &filename);
 
         let mut file = BufWriter::new(File::create(&filename).expect("Unable to create temp meteobin file"));
         let _ = file.write_all(&bin_data);

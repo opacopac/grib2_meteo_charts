@@ -1,6 +1,6 @@
 use crate::system::system_error::SystemError;
 use bzip2::read::BzDecoder;
-use log::info;
+use log::debug;
 use std::io::Read;
 
 
@@ -12,7 +12,7 @@ const BZ2_SUFFIX: &str = ".bz2";
 
 impl FileHelper {
     pub fn get_url_reader(file_url: &str) -> Result<Box<dyn Read>, SystemError> {
-        info!("reading file {}", file_url);
+        debug!("reading file {}", file_url);
         let response = ureq::get(file_url)
             .header("Accept-Encoding", "gzip, br")
             .call()?;
