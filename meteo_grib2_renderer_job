@@ -1,0 +1,5 @@
+cd /home/tschanz/www/navplan.ch/v2/meteo_dwd/
+export RUST_LOG=info
+./meteo_grib2_renderer >>../logs/meteo_grib2_renderer.log 2>>../logs/meteo_grib2_renderer.log
+rm -rf ./icon-d2/*
+mv ./output/icon-d2/* ./icon-d2/
