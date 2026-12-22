@@ -7,7 +7,7 @@ use crate::grib2::converter::file_to_grid_converter::FileToGridConverter;
 use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
 use crate::physics::speed::Speed;
-use log::{debug, info};
+use log::debug;
 use rayon::iter::ParallelIterator;
 use rayon::prelude::IntoParallelIterator;
 use std::ops::RangeInclusive;
