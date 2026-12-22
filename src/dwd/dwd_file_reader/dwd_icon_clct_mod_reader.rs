@@ -37,7 +37,7 @@ impl DwdIconClctModReader {
 
 
     fn transform_values(value: f32) -> f32 {
-        value / 100.0
+        value
     }
 }
 
