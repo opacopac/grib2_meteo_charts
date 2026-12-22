@@ -5,12 +5,14 @@ use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
 
 pub struct DwdIconFileUrlBuilder;
 
-pub const DWD_ICON_D2_BASE_URL: &str = "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/";
-pub const DWD_ICON_EU_BASE_URL: &str = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/";
-pub const DWD_DATE_FORMAT: &str = "%Y-%m-%d";
-
 
 impl DwdIconFileUrlBuilder {
+    // see also https://geoportal.dwd.de/info/nwp/paths
+    pub const DWD_ICON_D2_BASE_URL: &str = "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/";
+    pub const DWD_ICON_EU_BASE_URL: &str = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/";
+    pub const DWD_DATE_FORMAT: &str = "%Y-%m-%d";
+
+
     pub fn build_single_level_file_url(
         fc_run: &MeteoForecastRun,
         fc_step: &MeteoForecastRunStep,
@@ -48,8 +50,8 @@ impl DwdIconFileUrlBuilder {
 
     fn get_base_url(fc_run: &MeteoForecastRun) -> String {
         match fc_run.get_model() {
-            MeteoForecastModel::IconD2 => DWD_ICON_D2_BASE_URL.to_string(),
-            MeteoForecastModel::IconEu => DWD_ICON_EU_BASE_URL.to_string(),
+            MeteoForecastModel::IconD2 => Self::DWD_ICON_D2_BASE_URL.to_string(),
+            MeteoForecastModel::IconEu => Self::DWD_ICON_EU_BASE_URL.to_string(),
             _ => panic!("Unsupported model for ICON data: {}", fc_run.get_model()),
         }
     }
@@ -77,7 +79,7 @@ impl DwdIconFileUrlBuilder {
     fn get_run_url_part(fc_run: &MeteoForecastRun) -> String {
         format!(
             "{}T{}%3A00",
-            fc_run.get_start_date().format(DWD_DATE_FORMAT),
+            fc_run.get_start_date().format(Self::DWD_DATE_FORMAT),
             fc_run.get_name()
         )
     }
