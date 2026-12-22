@@ -21,7 +21,6 @@ impl VerticalCloudMeteobin {
         fc_run: &MeteoForecastRun,
         step_nr: usize,
     ) -> Result<(), MeteoBinError> {
-        let bin_data = Self::create_bin_values(layer);
         let path = MeteoForecastFileHelper::get_output_path(fc_run, step_nr, layer.get_type());
         let filename = format!(
             "{}{}",
@@ -32,18 +31,19 @@ impl VerticalCloudMeteobin {
         debug!("writing vertical cloud meteobin file {}", &filename);
 
         fs::create_dir_all(&path)?;
-        let mut file = BufWriter::new(File::create(&filename)
-            .expect("Unable to create vertical cloud meteobin file"));
-        let _ = file.write_all(&bin_data)?;
+        let mut file = BufWriter::new(File::create(&filename)?);
+        Self::write_bin_values(layer, &mut file)?;
+        file.flush()?;
 
         Ok(())
     }
 
 
-    fn create_bin_values(layer: &MeteoVerticalCloudLayer) -> Vec<u8> {
+    fn write_bin_values<W: Write>(layer: &MeteoVerticalCloudLayer, writer: &mut W) -> Result<(), MeteoBinError> {
         let (dim_x, dim_y, dim_level) = layer.get_grid_dimensions();
-        let mut out_values = vec![];
+        let mut out_values: Vec<u8> = Vec::with_capacity(dim_x * dim_level * 2);
         for y in 0..dim_y {
+            out_values.clear();
             for x in 0..dim_x {
                 for level in 0..dim_level {
                     let hhl_value = layer.get_hhl_value(x, y, level);
@@ -61,8 +61,9 @@ impl VerticalCloudMeteobin {
                     }
                 }
             }
+            writer.write_all(&out_values)?;
         }
 
-        out_values
+        Ok(())
     }
 }

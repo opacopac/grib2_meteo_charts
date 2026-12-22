@@ -25,7 +25,7 @@ impl DwdIconUReader {
         vertical_level_range: &RangeInclusive<u8>,
         unstructured_grid: &UnstructuredGrid,
     ) -> Result<Vec<LatLonValueGrid<u8>>, Grib2Error> {
-        info!("reading u grids for time step {fc_step}...");
+        debug!("reading u grids for time step {fc_step}...");
 
         let u_grids = vertical_level_range.clone()
             .into_par_iter()
@@ -42,7 +42,7 @@ impl DwdIconUReader {
             })
             .collect();
 
-        info!("reading u grids for time step {fc_step} done");
+        debug!("reading u grids for time step {fc_step} done");
 
         u_grids
     }

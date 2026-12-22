@@ -24,7 +24,7 @@ impl DwdIconClcReader {
         vertical_level_range: &RangeInclusive<u8>,
         unstructured_grid: &UnstructuredGrid,
     ) -> Result<Vec<LatLonValueGrid<u8>>, Grib2Error> {
-        info!("reading clc grids for time step {fc_step}...");
+        debug!("reading clc grids for time step {fc_step}...");
 
         let clc_grids = vertical_level_range.clone()
             .into_par_iter()
@@ -40,7 +40,7 @@ impl DwdIconClcReader {
                 Ok(regular_grid)
             }).collect();
 
-        info!("reading clc grids for time step {fc_step} done");
+        debug!("reading clc grids for time step {fc_step} done");
 
         clc_grids
     }
