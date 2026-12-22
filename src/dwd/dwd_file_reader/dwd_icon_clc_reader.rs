@@ -24,12 +24,12 @@ impl DwdIconClcReader {
         vertical_level_range: &RangeInclusive<u8>,
         unstructured_grid: &UnstructuredGrid,
     ) -> Result<Vec<LatLonValueGrid<u8>>, Grib2Error> {
-        info!("reading clc grids for {fc_run}...");
+        info!("reading clc grids for time step {fc_step}...");
 
         let clc_grids = vertical_level_range.clone()
             .into_par_iter()
             .map(|level| {
-                debug!("reading clc layers for step {fc_step}, level {level}");
+                debug!("reading clc layers for time step {fc_step}, level {level}");
                 let regular_grid = FileToGridConverter::read_unstructured_grid_from_file_and_transform(
                     &Self::get_file_url(fc_run, fc_step, level as usize),
                     Self::MISSING_VALUE,
@@ -40,7 +40,7 @@ impl DwdIconClcReader {
                 Ok(regular_grid)
             }).collect();
 
-        info!("reading clc grids for {fc_run} done");
+        info!("reading clc grids for time step {fc_step} done");
 
         clc_grids
     }
