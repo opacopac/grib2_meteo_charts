@@ -1,0 +1,3 @@
+cp ../../meteo_dwd/meteo_grib2_renderer ../../meteo_dwd/meteo_grib2_renderer.bak
+cp ./target/release/meteo_grib2_renderer ../../meteo_dwd/
+cp -r ./resources ../../meteo_dwd/
