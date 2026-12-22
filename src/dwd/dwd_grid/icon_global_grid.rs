@@ -14,9 +14,9 @@ impl IconGlobalGrid {
     pub const NETCDF_FILE: &str = "./resources/icon_grid_0026_R03B07_G.nc";
     pub const MIN_LAT: f32 = -85.05;
     pub const MAX_LAT: f32 = 85.05;
-    pub const MIN_LON: f32 = -180.0;
-    pub const MAX_LON: f32 = 180.0;
-    pub const MAX_DEG_COORD_DIST: f32 = 0.10;
+    pub const MIN_LON: f32 = -179.99;
+    pub const MAX_LON: f32 = 179.99;
+    pub const MAX_DEG_COORD_DIST: f32 = 0.7;
     pub const REGULAR_GRID_DIMENSIONS: (usize, usize) = (4096, 4096);
 
 
