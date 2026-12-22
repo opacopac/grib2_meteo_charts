@@ -1,0 +1,40 @@
+use meteo_grib2_renderer::dwd::dwd_grid::icon_global_grid::IconGlobalGrid;
+use meteo_grib2_renderer::grib2::converter::file_to_grid_converter::FileToGridConverter;
+use meteo_grib2_renderer::grib2::converter::unstructured_grid_converter::UnstructuredGridConverter;
+use meteo_grib2_renderer::meteo_chart::forecast_renderer::temp_2m_chart_renderer::Temp2mChartRenderer;
+use meteo_grib2_renderer::meteo_chart::meteo_layer::meteo_temp_2m_layer::MeteoTemp2mLayer;
+use meteo_grib2_renderer::netcdf::converter::netcdf_to_grid_converter::{CLAT_VAR_NAME, CLON_VAR_NAME, NetCdftoGridConverter};
+use meteo_grib2_renderer::netcdf::document::netcdf_document_reader::NetCdfDocumentReader;
+
+pub const TEMP_TEST_FILE: &str = "./tests/resources/icon-global_t2m_PT000H00M.grib2";
+pub const NETCDF_FILE: &str = "./resources/icon_grid_0026_R03B07_G.nc";
+pub const OUTPUT_IMAGE_FILE: &str = "./icon-global-t_2m-meteo_chart.png";
+
+
+#[test]
+fn it_successfully_reads_an_icon_global_t2m_test_file() {
+    let doc = FileToGridConverter::read_single_doc_from_file_or_url(TEMP_TEST_FILE).unwrap();
+    let netcdf_doc = NetCdfDocumentReader::read_file(NETCDF_FILE, vec![CLAT_VAR_NAME, CLON_VAR_NAME]).unwrap();
+    let coordinates = NetCdftoGridConverter::get_lat_lon_values_from_netcdf(&netcdf_doc).unwrap();
+    let grid = UnstructuredGridConverter::create(
+        &doc,
+        |x| x,
+        255.0,
+        coordinates,
+        IconGlobalGrid::REGULAR_GRID_DIMENSIONS,
+        IconGlobalGrid::get_lat_lon_extent(),
+        IconGlobalGrid::MAX_DEG_COORD_DIST,
+    ).unwrap();
+
+    let regular_grid = grid.create_regular_grid();
+    let layer = MeteoTemp2mLayer::new(regular_grid);
+
+    let result = Temp2mChartRenderer::render_full_chart(&layer);
+    assert!(!result.is_err());
+
+    let img = result.unwrap();
+    assert_eq!(IconGlobalGrid::REGULAR_GRID_DIMENSIONS.1, img.height() as usize);
+    assert_eq!(IconGlobalGrid::REGULAR_GRID_DIMENSIONS.0, img.width() as usize);
+
+    img.safe_image(OUTPUT_IMAGE_FILE).unwrap();
+}

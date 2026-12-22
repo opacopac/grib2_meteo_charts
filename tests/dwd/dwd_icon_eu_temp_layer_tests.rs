@@ -25,6 +25,7 @@ fn it_successfully_reads_an_icon_eu_t2m_test_file() {
         IconEuGrid::get_lat_lon_extent(),
         IconEuGrid::MAX_DEG_COORD_DIST,
     ).unwrap();
+
     let regular_grid = grid.create_regular_grid();
     let layer = MeteoTemp2mLayer::new(regular_grid);
 

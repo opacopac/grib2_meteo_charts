@@ -16,7 +16,7 @@ impl IconEuGrid {
     pub const MAX_LAT: f32 = 70.5;
     pub const MIN_LON: f32 = -23.5;
     pub const MAX_LON: f32 = 45.0;
-    pub const MAX_DEG_COORD_DIST: f32 = 0.0625;
+    pub const MAX_DEG_COORD_DIST: f32 = 0.10;
     pub const REGULAR_GRID_DIMENSIONS: (usize, usize) = (1097, 657);
 
 
