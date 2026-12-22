@@ -5,7 +5,7 @@ use crate::meteo_common::meteo_forecast_run::MeteoForecastRun;
 use crate::meteo_common::meteo_forecast_run_step::MeteoForecastRunStep;
 use crate::metobin::vertical_cloud_metobin::VerticalCloudMeteobin;
 use log::info;
-use rayon::prelude::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
+use rayon::prelude::{IntoParallelRefIterator, ParallelIterator};
 
 
 pub struct VerticalCloudsForecastRenderer;
@@ -24,21 +24,26 @@ impl VerticalCloudsForecastRenderer {
     where
         S: Fn(&MeteoForecastRunStep) -> Result<MeteoVerticalCloudLayer, Grib2Error> + Sync,
     {
-        fc_steps
-            .par_iter()
-            .with_max_len(MAX_PARALLEL_STEPS)
-            .try_for_each(|fc_step| {
-                if !step_filter.is_empty() && !step_filter.contains(&fc_step.get_step_nr()) {
-                    return Ok(());
-                }
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(MAX_PARALLEL_STEPS)
+            .build()?;
 
-                info!("creating vertical cloud charts, time step {}", fc_step.get_step_nr());
-                let layer = read_layer_fn(&fc_step)?;
+        pool.install(|| {
+            fc_steps
+                .par_iter()
+                .try_for_each(|fc_step| {
+                    if !step_filter.is_empty() && !step_filter.contains(&fc_step.get_step_nr()) {
+                        return Ok(());
+                    }
 
-                // meteobin
-                let _ = VerticalCloudMeteobin::create_meteobin_file(&layer, fc_run, fc_step.get_step_nr());
+                    info!("creating vertical cloud charts, time step {}", fc_step.get_step_nr());
+                    let layer = read_layer_fn(&fc_step)?;
 
-                Ok(())
-            })
+                    // meteobin
+                    VerticalCloudMeteobin::create_meteobin_file(&layer, fc_run, fc_step.get_step_nr())?;
+
+                    Ok(())
+                })
+        })
     }
 }
