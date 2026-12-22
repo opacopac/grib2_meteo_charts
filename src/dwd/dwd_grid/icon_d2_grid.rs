@@ -20,15 +20,22 @@ impl IconD2Grid {
     pub const REGULAR_GRID_DIMENSIONS: (usize, usize) = (1215, 746);
 
 
+    pub fn get_lat_lon_extent() -> LatLonExtent {
+        LatLonExtent::new(
+            LatLon::new(Self::MIN_LAT, Self::MIN_LON),
+            LatLon::new(Self::MAX_LAT, Self::MAX_LON),
+        )
+    }
+
+
     pub fn read_grid_from_netcdf_file() -> Result<UnstructuredGrid, DwdError> {
         let netcdf_doc = NetCdfDocumentReader::read_file(Self::NETCDF_FILE, vec![CLAT_VAR_NAME, CLON_VAR_NAME])?;
         let coordinates = NetCdftoGridConverter::get_lat_lon_values_from_netcdf(&netcdf_doc)?;
-        let lat_lon_extent = LatLonExtent::new(
-            LatLon::new(Self::MIN_LAT, Self::MIN_LON),
-            LatLon::new(Self::MAX_LAT, Self::MAX_LON),
+        let mut grid = UnstructuredGrid::new(
+            Self::REGULAR_GRID_DIMENSIONS,
+            Self::get_lat_lon_extent(),
+            coordinates,
         );
-        let dimensions = Self::REGULAR_GRID_DIMENSIONS;
-        let mut grid = UnstructuredGrid::new(dimensions, lat_lon_extent, coordinates);
 
         grid.calc_coord_dist_lookup_map(Self::MAX_DEG_COORD_DIST);
 

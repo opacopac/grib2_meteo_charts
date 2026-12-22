@@ -1,5 +1,4 @@
-use meteo_grib2_renderer::geo::common::lat_lon::LatLon;
-use meteo_grib2_renderer::geo::common::lat_lon_extent::LatLonExtent;
+use meteo_grib2_renderer::dwd::dwd_grid::icon_d2_grid::IconD2Grid;
 use meteo_grib2_renderer::grib2::converter::file_to_grid_converter::FileToGridConverter;
 use meteo_grib2_renderer::grib2::converter::regular_grid_converter::RegularGridConverter;
 use meteo_grib2_renderer::grib2::converter::unstructured_grid_converter::UnstructuredGridConverter;
@@ -39,19 +38,14 @@ fn it_successfully_reads_a_new_format_t2m_test_file2() {
     let doc = FileToGridConverter::read_single_doc_from_file_or_url(TEMP_TEST_FILE2).unwrap();
     let netcdf_doc = NetCdfDocumentReader::read_file(NETCDF_FILE, vec![CLAT_VAR_NAME, CLON_VAR_NAME]).unwrap();
     let coordinates = NetCdftoGridConverter::get_lat_lon_values_from_netcdf(&netcdf_doc).unwrap();
-    let lat_lon_extent = LatLonExtent::new(
-        LatLon::new(43.18, -3.94),
-        LatLon::new(58.08, 20.34),
-    );
-    let dimensions = (1215, 746);
     let grid = UnstructuredGridConverter::create(
         &doc,
         |x| x,
         255.0,
         coordinates,
-        dimensions,
-        lat_lon_extent,
-        0.02, // TODO
+        IconD2Grid::REGULAR_GRID_DIMENSIONS,
+        IconD2Grid::get_lat_lon_extent(),
+        IconD2Grid::MAX_DEG_COORD_DIST,
     ).unwrap();
     let regular_grid = grid.create_regular_grid();
     let layer = MeteoTemp2mLayer::new(regular_grid);
@@ -60,8 +54,8 @@ fn it_successfully_reads_a_new_format_t2m_test_file2() {
     assert!(!result.is_err());
 
     let img = result.unwrap();
-    assert_eq!(746, img.height());
-    assert_eq!(1215, img.width());
+    assert_eq!(IconD2Grid::REGULAR_GRID_DIMENSIONS.1, img.height() as usize);
+    assert_eq!(IconD2Grid::REGULAR_GRID_DIMENSIONS.0, img.width() as usize);
 
     img.safe_image(OUTPUT_IMAGE_FILE2).unwrap();
 }
